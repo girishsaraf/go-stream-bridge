@@ -36,7 +36,7 @@ type messageProcessor struct {
 	isStopping func() bool
 }
 
-func newMessageProcessor(dst sink.Sink, writer dlq.Writer, cfg config.Bridge, runCtx context.Context) *messageProcessor {
+func newMessageProcessor(runCtx context.Context, dst sink.Sink, writer dlq.Writer, cfg config.Bridge) *messageProcessor {
 	return &messageProcessor{
 		sink:       dst,
 		dlq:        writer,

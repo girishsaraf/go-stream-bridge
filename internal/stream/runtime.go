@@ -32,7 +32,7 @@ func Run(ctx context.Context, src source.Source, dst sink.Sink, cfg config.Bridg
 	runCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
-	runtime := newRuntime(src, dst, dlqWriter, cfg, runCtx, cancel)
+	runtime := newRuntime(runCtx, cancel, src, dst, dlqWriter, cfg)
 	consumeErr := runtime.consume(runCtx)
 	err = runtime.shutdown(consumeErr)
 
@@ -67,7 +67,7 @@ type runtime struct {
 	deadLettered atomic.Int64
 }
 
-func newRuntime(src source.Source, dst sink.Sink, writer dlq.Writer, cfg config.Bridge, runCtx context.Context, cancel context.CancelFunc) *runtime {
+func newRuntime(runCtx context.Context, cancel context.CancelFunc, src source.Source, dst sink.Sink, writer dlq.Writer, cfg config.Bridge) *runtime {
 	r := &runtime{
 		src:       src,
 		dst:       dst,
@@ -76,7 +76,7 @@ func newRuntime(src source.Source, dst sink.Sink, writer dlq.Writer, cfg config.
 		runCtx:    runCtx,
 		cancel:    cancel,
 		jobs:      make(chan source.Message, cfg.Buffer),
-		processor: newMessageProcessor(dst, writer, cfg, runCtx),
+		processor: newMessageProcessor(runCtx, dst, writer, cfg),
 		waitDone:  make(chan struct{}),
 	}
 	for id := 0; id < cfg.Workers; id++ {

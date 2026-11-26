@@ -11,7 +11,7 @@ import (
 
 func TestMessageProcessorReportsProcessedOutcome(t *testing.T) {
 	message, ack := newAckMessage("ok")
-	processor := newMessageProcessor(&fakeSink{}, nil, testRuntime(), context.Background())
+	processor := newMessageProcessor(context.Background(), &fakeSink{}, nil, testRuntime())
 
 	outcome, err := processor.process(context.Background(), message)
 	if err != nil {
@@ -31,11 +31,11 @@ func TestMessageProcessorReportsDeadLetteredOutcome(t *testing.T) {
 	cfg := testRuntime()
 	cfg.FailurePolicy = config.FailurePolicyDLQ
 	cfg.DLQ = config.DLQ{Type: config.DLQTypeFile, Path: "unused"}
-	processor := newMessageProcessor(&fakeSink{
+	processor := newMessageProcessor(context.Background(), &fakeSink{
 		writeFn: func(context.Context, []byte) error {
 			return sink.Permanent(errors.New("invalid payload"))
 		},
-	}, writer, cfg, context.Background())
+	}, writer, cfg)
 
 	outcome, err := processor.process(context.Background(), message)
 	if err != nil {
@@ -53,11 +53,11 @@ func TestMessageProcessorLeavesInterruptedMessageUnacknowledged(t *testing.T) {
 	message, ack := newAckMessage("replay")
 	runCtx, cancel := context.WithCancel(context.Background())
 	cancel()
-	processor := newMessageProcessor(&fakeSink{
+	processor := newMessageProcessor(runCtx, &fakeSink{
 		writeFn: func(ctx context.Context, _ []byte) error {
 			return ctx.Err()
 		},
-	}, nil, testRuntime(), runCtx)
+	}, nil, testRuntime())
 
 	outcome, err := processor.process(runCtx, message)
 	if err != nil {
